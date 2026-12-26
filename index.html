@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pool8liere</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#5a321b">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#5a321b}
+body{position:fixed;inset:0;display:flex;flex-direction:column;gap:8px;color:#fff;font-family:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;cursor:pointer;background:none}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.g{flex:1;min-height:0;border-radius:22px;background:#13785a;box-shadow:inset 0 0 40px #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.g+.g,#t+.g{background:#11688a}
+.g span{font-size:5vmin;font-weight:600}.g b{font-size:min(27vh,58vw);line-height:1}
+#t{text-align:center;color:#f6c514;font-weight:700}
+nav{display:flex;justify-content:space-between;order:-1}
+.y{background:#f6c514;color:#1b1b1b;border-radius:30px;padding:12px 24px;font-size:20px;font-weight:700}
+@media(orientation:landscape){main{flex-direction:row;align-items:stretch}#t{align-self:center;width:4em}.g b{font-size:min(38vh,28vw);font-size:min(38dvh,28vw)}}
+dialog{margin:auto auto 0;width:100%;max-width:520px;max-height:85%;overflow:auto;border:0;border-radius:26px 26px 0 0;background:#0e4a39;color:#fff;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+dialog[open]{animation:su .25s}@keyframes su{from{transform:translateY(100%)}}
+dialog::backdrop{background:#000a}
+#c{display:flex;flex-direction:column;gap:12px}
+h2{font-size:30px}
+input{background:#fff2;border:0;border-radius:14px;padding:14px;font-size:20px;width:100%;user-select:text;-webkit-user-select:text}
+.w{display:flex;flex-wrap:wrap;gap:8px}.chip{background:#fff2;border-radius:20px;padding:8px 14px}
+.r{display:flex;justify-content:space-between;gap:8px;background:#fff1;border-radius:12px;padding:12px}
+.big{font-size:64px;font-weight:800;text-align:center;color:#f6c514}
+a.y{text-align:center;text-decoration:none}
+table{border-collapse:collapse;font-size:18px}td,th{padding:10px 6px;text-align:right;border-bottom:1px solid #fff3}td:nth-child(2),th:nth-child(2){text-align:left}
+.s{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.g .s b{font-size:min(22dvh,50vw)}.f{display:flex;gap:8px;padding:0 0 10px}.f button{background:#0005;border-radius:20px;padding:10px 16px;font-size:17px}.f .warn{background:#b91c1c;font-weight:700}
+.br span::before{content:'● ';color:#f6c514}
+select{width:100%;padding:12px;border-radius:14px;border:0;background:#fff;color:#111;font:inherit;font-size:18px}
+@media(orientation:landscape){.g{min-width:0}.g .s b{font-size:min(32dvh,24vw)}}
+.filo span::after{content:' · SUL FILO';color:#f6c514}
+#t i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-right:6px}#t i.on{background:#4ade80}
+textarea{width:100%;background:#fff2;color:#fff;border:0;border-radius:14px;padding:14px;font:inherit;font-size:20px;user-select:text;-webkit-user-select:text}
+</style></head><body>
+<main><div class="g"><button class="s" id="g0"><span></span><b></b></button><div class="f"><button data-f="0">Fallo</button><button data-z="0">Tiro valido</button></div></div><div id="t"></div><div class="g"><button class="s" id="g1"><span></span><b></b></button><div class="f"><button data-f="1">Fallo</button><button data-z="1">Tiro valido</button></div></div></main>
+<nav><button class="y" id="undo">Annulla</button><button class="y" id="menu">Menu</button></nav>
+<dialog id="d"><div id="c"></div></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const leggi=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const scrivi=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const nuovoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let s=leggi('pool8',{n:['Giocatore 1','Giocatore 2'],p:[0,0],t:7,id:nuovoId()});
+let H=leggi('pool8h',{}),da=leggi('pool8da',{}),code=leggi('pool8c',''),db=null,ref=null,passi=[],visto='',online=false,muto=leggi('pool8muto',false),audio=null;
+const norm=g=>Object.assign(g,{h:g.h||'',f:[g.f?.[0]||0,g.f?.[1]||0],br:g.br||0,m:g.m||'alt',tn:g.tn||null});
+norm(s);
+const spacca=()=>s.m==='vin'&&s.h?+s.h.slice(-1):(s.br+s.p[0]+s.p[1])%2;
+const vinc=()=>s.p[0]>=s.t?0:s.p[1]>=s.t?1:-1;
+function draw(){
+  [0,1].forEach(i=>{const b=$('g'+i),g=b.parentNode,n=s.f[i];b.firstChild.textContent=s.n[i];b.lastChild.textContent=s.p[i];
+    g.classList.toggle('br',spacca()===i);
+    g.classList.toggle('filo',vinc()<0&&s.t>1&&s.p[i]===s.t-1);
+    const f=g.querySelector('[data-f]');f.textContent=n>1?'2 falli: attenzione!':n?'Falli: 1':'Fallo';f.className=n>1?'warn':'';
+    g.querySelector('[data-z]').hidden=!n});
+  $('t').innerHTML='<i class="'+(online?'on':'')+'" title="'+(online?'Collegato':'Non collegato')+'"></i>Primo a '+s.t+(code?' · '+esc(code):'');
+  scrivi('pool8',s);
+  const k=vinc()<0?'':s.id;
+  if(k&&k!==visto)fine();
+  visto=k;
+}
+function muta(f){
+  if(ref)ref.transaction(g=>{if(g){g.p=g.p||[0,0];f(norm(g))}return g});
+  else{f(s);draw()}
+  registra();
+}
+const segna=(g,i)=>{g.p[i]++;g.h+=i;g.f=[0,0]};
+function suono(f){
+  if(muto)return;
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+    o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.15)}catch(e){}
+}
+function punto(i){
+  if(vinc()>=0)return;
+  suono(880);
+  passi.push({i,f:[...s.f]});muta(g=>segna(g,i));
+}
+function fallo(i){
+  if(vinc()>=0)return;
+  const terzo=s.f[i]>=2;
+  suono(220);
+  passi.push({i:terzo?1-i:i,f:[...s.f],fallo:!terzo});
+  muta(g=>{if(terzo)segna(g,1-i);else g.f[i]++});
+  if(terzo&&vinc()<0)apri('<h2>Terzo fallo</h2><p>Rack a '+esc(s.n[1-i])+'.</p>');
+}
+function valido(i){
+  passi.push({i,f:[...s.f],fallo:true});muta(g=>{g.f[i]=0});
+}
+function annulla(){
+  const a=passi.pop();if(!a)return;
+  muta(g=>{g.f=[...a.f];if(!a.fallo&&g.p[a.i]>0){g.p[a.i]--;const k=g.h.lastIndexOf(a.i);if(k>=0)g.h=g.h.slice(0,k)+g.h.slice(k+1)}});
+}
+function registra(){
+  const vinta=vinc()>=0;
+  if(!vinta&&!H[s.id])return;
+  H[s.id]={u:Date.now(),a:s.n[0],b:s.n[1],pa:s.p[0],pb:s.p[1],x:!vinta};
+  da[s.id]=1;invia();
+}
+function invia(){
+  scrivi('pool8h',H);scrivi('pool8da',da);
+  if(db)for(const id in da){const r=H[id];db.ref('storico/'+id).set(r).then(()=>{if(H[id]===r||H[id]?.u===r.u){delete da[id];scrivi('pool8da',da)}}).catch(()=>{})}
+}
+const partite=()=>Object.values(H).filter(r=>!r.x).sort((a,b)=>b.u-a.u);
+const low=t=>t.toLowerCase();
+function testa(a,b){
+  let v=[0,0];
+  partite().forEach(r=>{const x=[low(r.a),low(r.b)];
+    if(x.includes(low(a))&&x.includes(low(b))){const w=low(r.pa>r.pb?r.a:r.b);v[w===low(a)?0:1]++}});
+  return v;
+}
+function classifica(){
+  const g={};
+  partite().slice().reverse().forEach(r=>{[[r.a,r.pa>r.pb],[r.b,r.pb>r.pa]].forEach(([n,w])=>{
+    const x=g[low(n)]??={n,v:0,t:0,s:0};x.t++;if(w){x.v++;x.s++}else x.s=0})});
+  const l=Object.values(g).sort((a,b)=>b.v-a.v||b.v/b.t-a.v/a.t);
+  return l.length?'<table><tr><th>#</th><th>Nome</th><th>Vinte</th><th>Giocate</th><th>%</th><th>Serie</th></tr>'+l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.v}</td><td>${x.t}</td><td>${Math.round(100*x.v/x.t)}</td><td>${x.s}</td></tr>`).join('')+'</table>':'<p>Nessuna partita finita.</p>';
+}
+function apri(html){$('c').innerHTML=html+'<button class="chip" data-a="chiudi">Chiudi</button>';if(!$('d').open)$('d').showModal()}
+const bt=(a,t)=>`<button class="y" data-a="${a}">${t}</button>`;
+const riga=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
+function scontro(){const v=testa(...s.n);return riga(esc(s.n[0]),esc(s.n[1]))+`<div class="big">${v[0]} – ${v[1]}</div>`}
+function fine(){
+  setTimeout(()=>{
+  const w=vinc(),v=testa(...s.n);if(w<0)return;
+  if(!H[s.id]||H[s.id].x)v[w]++;
+  const msg=`🎱 ${s.n[0]} ${s.p[0]} – ${s.p[1]} ${s.n[1]}\nTesta a testa: ${v[0]} – ${v[1]}`;
+  apri(`<h2>Vince ${esc(s.n[w])}!</h2><div class="big">${s.p[0]} – ${s.p[1]}</div><a class="y" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Invia su WhatsApp</a>${(s.tn?bt('torneo','Classifica torneo'):bt('rivincita','Rivincita'))}`)},50);
+}
+const viste={
+  menu:()=>apri('<h2>Menu</h2>'+bt('nuova','Nuova partita')+bt('collega','Collega telefoni')+bt('storico','Storico')+bt('classifica','Classifica')+bt('torneo','Girone a un tavolo')+'<a class="y" href="torneo.html">Torneo a più tavoli</a>'+bt('suono','Suono: '+(muto?'no':'sì'))),
+  classifica:()=>apri('<h2>Classifica</h2>'+classifica()),
+  nuova:()=>{
+    const nomi=[...new Set([...partite().flatMap(r=>[r.a,r.b]),...s.n])].filter(n=>!/^Giocatore \d$/.test(n)).slice(0,12);
+    apri(`<h2>Nuova partita</h2><input id="n0" maxlength="16" placeholder="Giocatore 1"><input id="n1" maxlength="16" placeholder="Giocatore 2"><div class="w">${nomi.map(n=>`<button class="chip" data-a="nome">${esc(n)}</button>`).join('')}</div><label>Primo a<input id="meta" type="number" inputmode="numeric" min="1" max="50" value="${s.t}"></label><label>Spacca per primo<select id="br"><option value="0">Giocatore 1 (verde)</option><option value="1">Giocatore 2 (blu)</option></select></label><label>Poi spacca<select id="m"><option value="alt">A turno</option><option value="vin"${s.m==='vin'?' selected':''}>Chi vince il rack</option></select></label>${bt('inizia','Inizia')}`);
+  },
+  collega:()=>{apri(`<h2>Collega telefoni</h2><p id="stato">${code?'Partita '+code+'. Scrivi questo codice sull’altro telefono.':'Crea una partita o entra con il codice.'}</p>${bt('crea','Crea partita')}<input id="cod" inputmode="numeric" maxlength="4" placeholder="Codice">${bt('entra','Entra con codice')}${code?bt('scollega','Scollega'):''}`)},
+  storico:()=>apri('<h2>Testa a testa</h2>'+scontro()+(Object.entries(H).filter(([,r])=>!r.x).sort((a,b)=>b[1].u-a[1].u).slice(0,30).map(([id,r])=>riga(new Date(r.u).toLocaleDateString('it-IT'),esc(`${r.a} ${r.pa} – ${r.pb} ${r.b}`)+` <button class="chip" data-a="elimina" data-id="${esc(id)}">✕</button>`)).join('')||'<p>Nessuna partita finita.</p>'))
+};
+const inCorso=()=>vinc()<0&&s.p[0]+s.p[1]>0;
+function conferma(b){
+  if(!inCorso()||b.dataset.ok)return true;
+  b.dataset.ok=1;b.textContent='Partita in corso: tocca ancora';return false;
+}
+function calendario(g){
+  const l=g.length%2?[...g,null]:[...g],out=[];
+  for(let r=0;r<l.length-1;r++){
+    for(let i=0;i<l.length/2;i++){const a=l[i],b=l[l.length-1-i];if(a!==null&&b!==null)out.push([a,b])}
+    l.splice(1,0,l.pop());
+  }
+  return out;
+}
+function risultati(){
+  const r=[...(s.tn.r||[])];if(vinc()>=0)r[s.tn.k]=[...s.p];return r;
+}
+function graduatoria(){
+  const c=calendario(s.tn.g),x=s.tn.g.map(n=>({n,v:0,d:0,f:0}));
+  risultati().forEach((r,k)=>c[k].forEach((n,j)=>{const p=x.find(y=>y.n===n);p.f+=r[j];p.d+=r[j]-r[1-j];if(r[j]>r[1-j])p.v++}));
+  return x.sort((a,b)=>b.v-a.v||b.d-a.d||b.f-a.f);
+}
+function torneo(){
+  if(!s.tn)return apri(`<h2>Nuovo torneo</h2><p>Tutti contro tutti. Un nome per riga, da 3 a 8.</p><textarea id="nomi" rows="5"></textarea><label>Primo a<input id="meta" type="number" inputmode="numeric" min="1" max="50" value="${s.t}"></label>${bt('avvia','Inizia torneo')}`);
+  const c=calendario(s.tn.g),fatte=risultati().length,finito=fatte===c.length,l=graduatoria();
+  const pari=l.filter(x=>x.v===l[0].v&&x.d===l[0].d&&x.f===l[0].f).map(x=>x.n);
+  const msg='🎱 Torneo Pool8liere\n'+l.map((x,i)=>`${i+1}. ${x.n}: ${x.v} vinte (${x.d>0?'+':''}${x.d})`).join('\n');
+  apri(`<h2>${finito?(pari.length>1?'Pari merito: '+esc(pari.join(', ')):'Vince '+esc(l[0].n)+'!'):'Torneo · '+fatte+' di '+c.length}</h2><table><tr><th>#</th><th>Nome</th><th>Vinte</th><th>Diff.</th></tr>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.v}</td><td>${x.d}</td></tr>`).join('')}</table>`
+    +(!finito&&vinc()>=0?`<p>Poi: ${esc(c[s.tn.k+1].join(' contro '))}</p>${bt('prossima','Prossima partita')}`:'')
+    +(finito?`<a class="y" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Invia su WhatsApp</a>`:'')
+    +bt('lascia',finito?'Chiudi il torneo':'Abbandona torneo'));
+}
+function gioco(n,t,br,m,tn=null){
+  s={n,p:[0,0],t,id:nuovoId(),h:'',f:[0,0],br,m,tn};passi=[];
+  if(ref)ref.set(s);
+  draw();$('d').close();
+}
+function stato(t){const e=$('stato');if(e)e.textContent=t}
+function ascolta(c){
+  ref?.off();code=c;scrivi('pool8c',c);ref=db.ref('partite/'+c);
+  ref.on('value',x=>{const d=x.val();if(!d)return;
+    if(d.id!==s.id){passi=[];if($('d').open)$('d').close()}
+    s=norm({n:d.n,p:d.p||[0,0],t:d.t||7,id:d.id||s.id,h:d.h,f:d.f,br:d.br,m:d.m,tn:d.tn});draw()});
+}
+async function collega(nuova){
+  if(!db)return stato('Non collegato: controlla internet');
+  let c=nuova?String(Math.floor(1000+Math.random()*9000)):$('cod').value.trim();
+  if(!/^\d{4}$/.test(c))return stato('Scrivi un codice di 4 cifre');
+  try{
+    const esiste=(await db.ref('partite/'+c).get()).exists();
+    if(nuova){if(esiste)return collega(true);await db.ref('partite/'+c).set(s)}
+    else if(!esiste)return stato('Codice non trovato');
+    ascolta(c);draw();if(nuova)viste.collega();else $('d').close();
+  }catch(e){stato('Errore: controlla le regole di Firebase')}
+}
+const azioni={
+  chiudi:()=>$('d').close(),
+  nome:b=>{const e=$('n0').value?$('n1'):$('n0');e.value=b.textContent},
+  inizia:b=>{
+    if(!conferma(b))return;
+    const noti=partite().flatMap(r=>[r.a,r.b]);
+    const n=[0,1].map(i=>{const v=$('n'+i).value.trim()||'Giocatore '+(i+1);return noti.find(x=>low(x)===low(v))||v});
+    if(low(n[0])===low(n[1]))n[1]+=' 2';
+    gioco(n,Math.min(50,Math.max(1,parseInt($('meta').value)||7)),+$('br').value,$('m').value);
+  },
+  torneo,
+  avvia:b=>{
+    const g=$('nomi').value.split('\n').map(x=>x.trim().slice(0,16)).filter((x,i,a)=>x&&a.findIndex(y=>low(y.trim().slice(0,16))===low(x))===i);
+    if(g.length<3||g.length>8){b.textContent='Servono da 3 a 8 nomi diversi';return}
+    if(!conferma(b))return;
+    gioco(calendario(g)[0],Math.min(50,Math.max(1,parseInt($('meta').value)||s.t)),0,s.m,{g,k:0,r:[]});
+  },
+  prossima:()=>{const k=s.tn.k+1,r=risultati();gioco(calendario(s.tn.g)[k],s.t,0,s.m,{g:s.tn.g,k,r})},
+  lascia:b=>{
+    if(!b.dataset.ok&&risultati().length<calendario(s.tn.g).length){b.dataset.ok=1;b.textContent='Tocca ancora per abbandonare';return}
+    s.tn=null;if(ref)ref.child('tn').set(null);scrivi('pool8',s);$('d').close();
+  },
+  suono:()=>{muto=!muto;scrivi('pool8muto',muto);viste.menu()},
+  rivincita:()=>gioco(s.n,s.t,1-s.br,s.m),
+  elimina:b=>{
+    if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Elimina?';return}
+    const id=b.dataset.id;H[id]={...H[id],x:true,u:Date.now()};da[id]=1;invia();viste.storico();
+  },
+  crea:()=>collega(true),entra:()=>collega(false),
+  scollega:()=>{ref?.off();ref=null;code='';scrivi('pool8c','');draw();viste.collega()}
+};
+$('c').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;(azioni[a]||viste[a])(b)};
+$('g0').onclick=()=>punto(0);$('g1').onclick=()=>punto(1);
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>fallo(+b.dataset.f));
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>valido(+b.dataset.z));
+$('undo').onclick=annulla;
+let lock=null;
+const sveglio=async()=>{try{if(document.visibilityState==='visible'&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',sveglio);document.addEventListener('click',sveglio);sveglio();
+$('menu').onclick=viste.menu;
+draw();
+(async()=>{try{
+  firebase.initializeApp(firebaseConfig);
+  const u=await new Promise(r=>{const stop=firebase.auth().onAuthStateChanged(x=>{stop();r(x)})});
+  if(!u)await firebase.auth().signInAnonymously();
+  db=firebase.database();
+  db.ref('.info/connected').on('value',x=>{online=!!x.val();draw()});
+  db.ref('storico').on('value',x=>{const r=x.val()||{};for(const id in da)r[id]=H[id];H=r;scrivi('pool8h',H)},()=>{});
+  invia();
+  if(code)ascolta(code);
+}catch(e){}})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
